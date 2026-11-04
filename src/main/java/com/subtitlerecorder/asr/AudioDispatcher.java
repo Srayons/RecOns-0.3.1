@@ -84,7 +84,7 @@ public class AudioDispatcher {
             try {
                 if (!audioLine.isOpen()) {
                     logger.info("audioLine 未打开");
-                    Thread.sleep(3000);
+                    Thread.sleep(100);
                     continue;
                 }
 

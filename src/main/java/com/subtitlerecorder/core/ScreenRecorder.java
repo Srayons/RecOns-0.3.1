@@ -10,7 +10,6 @@ import org.slf4j.LoggerFactory;
 
 import com.subtitlerecorder.asr.AudioDispatcher;
 
-import javax.sound.sampled.TargetDataLine;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -29,13 +28,14 @@ public class ScreenRecorder {
     private static final Logger logger = LoggerFactory.getLogger(ScreenRecorder.class);
 
     private FFmpegFrameRecorder recorder;
+
     private Robot robot;
     private Rectangle captureArea;
     private String outputFilePath;
     private int captureWidth;
     private int captureHeight;
 
-    // private TargetDataLine audioLine;
+    // &#^#& &#^#& private TargetDataLine audioLine;
     private AudioDispatcher audioDispatcher;
     private BlockingQueue<byte[]> audioQueue;
 
@@ -51,9 +51,10 @@ public class ScreenRecorder {
 
     private Java2DFrameConverter frameConverter;
 
+    private static final String WATERMARK_TEXT = "RecOns 屏幕录制";
     private static final int VIDEO_FPS = 30;
-    private static final int VIDEO_BITRATE = 4000000; // 4Mbps
-    private static final int AUDIO_SAMPLE_RATE = 16000; // Vosk统一格式
+    private static final int VIDEO_BITRATE = 4000000; // &#^#& 4Mbps
+    private static final int AUDIO_SAMPLE_RATE = 16000; // &#^#& &#^#& Vosk统一格式
     private static final int AUDIO_CHANNELS = 1;
     private static final int AUDIO_BITRATE = 128000;
 
@@ -77,7 +78,7 @@ public class ScreenRecorder {
         this.frameConverter = new Java2DFrameConverter();
         this.robot = new Robot();
 
-        // 确保输出目录存在
+        // &#^#& 确保输出目录存在
         File outputFile = new File(outputPath);
         File parentDir = outputFile.getParentFile();
         if (parentDir != null && !parentDir.exists()) {
@@ -163,7 +164,21 @@ public class ScreenRecorder {
                     BufferedImage resized = new BufferedImage(captureArea.width, captureArea.height,
                             BufferedImage.TYPE_3BYTE_BGR);
                     java.awt.Graphics2D g = resized.createGraphics();
+                    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    Font watermarkFont = new Font("SansSerif", Font.BOLD, 28);
+
                     g.drawImage(screenCapture, 0, 0, captureArea.width, captureArea.height, null);
+
+                    // &#^#& 绘制右下角水印
+                    g.setFont(watermarkFont);
+                    FontMetrics fm = g.getFontMetrics();
+                    int wmX = captureArea.width - fm.stringWidth(WATERMARK_TEXT) - 20;
+                    int wmY = captureArea.height - 20;
+                    g.setColor(new Color(0, 0, 0, 80));
+                    g.drawString(WATERMARK_TEXT, wmX + 1, wmY + 1);
+                    g.setColor(new Color(255, 255, 255, 160));
+                    g.drawString(WATERMARK_TEXT, wmX, wmY);
+
                     g.dispose();
                     screenCapture = resized;
                 }
@@ -188,12 +203,12 @@ public class ScreenRecorder {
      * 启动音频采集与编码（无声）
      */
     private void startAudioCaptureOld() {
-        // 注册消费者
+        // &#^#& 注册消费者
         audioQueue = audioDispatcher.registerConsumer();
         audioExecutor = Executors.newSingleThreadExecutor();
 
         audioExecutor.submit(() -> {
-            // byte[] buffer = new byte[4096];
+            // &#^#& byte[] buffer = new byte[4096];
             try {
                 while (isRunning.get()) {
                     if (isPaused.get()) {
@@ -201,20 +216,20 @@ public class ScreenRecorder {
                         continue;
                     }
 
-                    // if (!audioLine.isOpen() || !audioLine.isActive()) {
-                    //     Thread.sleep(3000);
-                    //     continue;
-                    // }
+                    // &#^#& if (!audioLine.isOpen() || !audioLine.isActive()) {
+                    // &#^#& Thread.sleep(3000);
+                    // &#^#& continue;
+                    // &#^#& }
 
                     byte[] data = audioQueue.poll(200, TimeUnit.MILLISECONDS);
 
                     if (data != null && data.length > 0) {
-                        // int bytesRead = audioLine.read(data, 0, data.length);
-                        // if (bytesRead > 0 && data.length > 0) {
-                        //     synchronized (recorder) {
-                        //         recordAudioData(data, data.length);
-                        //     }
-                        // }
+                        // &#^#& int bytesRead = audioLine.read(data, 0, data.length);
+                        // &#^#& if (bytesRead > 0 && data.length > 0) {
+                        // &#^#& synchronized (recorder) {
+                        // &#^#& recordAudioData(data, data.length);
+                        // &#^#& }
+                        // &#^#& }
                     }
                 }
             } catch (Exception e) {
@@ -225,6 +240,9 @@ public class ScreenRecorder {
         });
     }
 
+    /**
+     * 启动音频采集与编码（有声）
+     */
     private void startAudioCapture() {
         audioQueue = audioDispatcher.registerConsumer();
         audioExecutor = Executors.newSingleThreadExecutor();
@@ -234,16 +252,16 @@ public class ScreenRecorder {
             try {
                 while (isRunning.get()) {
                     if (isPaused.get()) {
-                        Thread.sleep(10);
+                        Thread.sleep(200);
                         continue;
                     }
 
-                    // if (!audioLine.isOpen() || !audioLine.isActive()) {
-                    //     Thread.sleep(3000);
-                    //     continue;
-                    // }
+                    // &#^#& if (!audioLine.isOpen() || !audioLine.isActive()) {
+                    // &#^#& Thread.sleep(3000);
+                    // &#^#& continue;
+                    // &#^#& }
 
-                    byte[] data = audioQueue.poll(100, TimeUnit.MILLISECONDS);
+                    byte[] data = audioQueue.poll(43, TimeUnit.MILLISECONDS);
                     if (data != null && data.length > 0) {
                         if (firstPacket) {
                             logger.info("ScreenRecorder 收到第一个音频包，大小: {} bytes", data.length);
@@ -262,6 +280,9 @@ public class ScreenRecorder {
         });
     }
 
+    /**
+     * 录制音频数据
+     */
     private void recordAudioData(byte[] data, int length) {
         try {
             int sampleCount = length / 2;
@@ -322,7 +343,7 @@ public class ScreenRecorder {
 
         isRunning.set(false);
 
-        // 关闭线程池
+        // &#^#& 关闭线程池
         if (frameScheduler != null) {
             frameScheduler.shutdown();
             try {
@@ -341,7 +362,7 @@ public class ScreenRecorder {
             }
         }
 
-        // 关闭录制器
+        // &#^#& 关闭录制器
         try {
             synchronized (recorder) {
                 recorder.stop();
@@ -353,14 +374,23 @@ public class ScreenRecorder {
         }
     }
 
+    /**
+     * 是否在录制
+     */
     public boolean isRecording() {
         return isRunning.get();
     }
 
+    /**
+     * 是否暂停录制
+     */
     public boolean isPaused() {
         return isPaused.get();
     }
 
+    /**
+     * 获取输出文件路径
+     */
     public String getOutputFilePath() {
         return outputFilePath;
     }

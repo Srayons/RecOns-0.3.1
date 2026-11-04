@@ -4,7 +4,7 @@
   <groupId>com.subtitlerecorder</groupId>
   <artifactId>SubtitleRecorder</artifactId>
   <name>SubtitleRecorder - JavaFX离线语音字幕录屏软件</name>
-  <version>2.0-SNAPSHOT</version>
+  <version>0.3.1-SNAPSHOT</version>
   <description>基于JavaFX和Vosk本地语音识别的免费离线实时字幕录屏软件</description>
   <build>
     <plugins>
@@ -12,8 +12,8 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.11.0</version>
         <configuration>
-          <source>11</source>
-          <target>11</target>
+          <source>17</source>
+          <target>17</target>
         </configuration>
       </plugin>
       <plugin>
@@ -25,7 +25,7 @@
             <id>default-cli</id>
             <configuration>
               <jdkPath>C:/Program Files (x86)/Amazon Corretto/jdk11.0.30_7</jdkPath>
-              <mainClass>com.subtitlerecorder.Main</mainClass>
+              <mainClass>com.subtitlerecorder.MainApp</mainClass>
             </configuration>
           </execution>
         </executions>
@@ -64,9 +64,10 @@
     </plugins>
   </build>
   <properties>
-    <maven.compiler.source>11</maven.compiler.source>
+    <jnativehook.version>2.2.2</jnativehook.version>
+    <maven.compiler.source>17</maven.compiler.source>
     <javacv.platform.windows>windows-x86_64</javacv.platform.windows>
-    <maven.compiler.target>11</maven.compiler.target>
+    <maven.compiler.target>17</maven.compiler.target>
     <vosk.version>0.3.45</vosk.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <javafx.version>17.0.2</javafx.version>

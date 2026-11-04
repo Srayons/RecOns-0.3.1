@@ -57,6 +57,33 @@
             <version>${vosk.version}</version>
         </dependency>
 
+        <!-- JNA：调用 Windows / macOS 原生 GPS API -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>5.13.0</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>5.13.0</version>
+        </dependency>
+
+        <!-- 串口 GPS 模块支持（可选） -->
+        <dependency>
+            <groupId>com.fazecast</groupId>
+            <artifactId>jSerialComm</artifactId>
+            <version>2.10.2</version>
+        </dependency>
+
+        <!-- 离线 IP 定位数据库（可选，作为 GPS 不可用时的兜底） -->
+        <dependency>
+            <groupId>com.maxmind.geoip2</groupId>
+            <artifactId>geoip2</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+
+
         <!-- JSON 处理 -->
         <dependency>
             <groupId>com.google.code.gson</groupId>

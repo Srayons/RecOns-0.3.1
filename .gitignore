@@ -4,9 +4,12 @@ recordings/
 recordersApp/*
 models/
 .vscode/
+installer/
+created-app/
 
 # 忽略文件格式
 *.zip
 软件设计.md
 *.bak
 *.bat
+*.iss

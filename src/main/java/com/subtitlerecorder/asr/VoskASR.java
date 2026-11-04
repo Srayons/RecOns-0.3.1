@@ -188,8 +188,9 @@ public class VoskASR {
      * 开始语音识别
      */
     public void startRecognition(TargetDataLine audioLine) {
-        if (isRunning)
+        if (isRunning){
             return;
+        }
         isRunning = true;
         lastPartialText = "";
 

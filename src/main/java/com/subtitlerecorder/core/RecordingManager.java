@@ -42,33 +42,32 @@ public class RecordingManager {
 
     private List<SubtitleItem> subtitles = new ArrayList<>();
 
-    // 字幕分段逻辑
+    // &#^#& 字幕分段逻辑
     private StringBuilder currentSentence = new StringBuilder();
     private long sentenceStartTime = 0;
-    private static final int MAX_SENTENCE_LENGTH = 34; // 单句最大字数，避免太长
-    private static final long MAX_SENTENCE_DURATION_MS = 8000; // 单句最长8秒，避免超时
-    private static final long SILENCE_THRESHOLD_MS = 1500; // 静音1.5秒以上断句
+    private static final int MAX_SENTENCE_LENGTH = 34; // &#^#& 单句最大字数，避免太长
+    private static final long MAX_SENTENCE_DURATION_MS = 8000; // &#^#& 单句最长8秒，避免超时
+    private static final long SILENCE_THRESHOLD_MS = 1500; // &#^#& 静音1.5秒以上断句
 
     private Thread timeUpdateThread;
     private long lastFinalResultTime = 0;
-    // private Consumer<String> onSubtitleUpdate;
-    // private Consumer<Long> onTimeUpdate;
-    // private Consumer<String> onStatusUpdate;
-    // private Consumer<String[]> onRecordingComplete;
-    // private Consumer<Throwable> onError;
 
     public RecordingManager() {
         voskASR = new VoskASR();
-        // 提前初始化ASR模型，避免开始录制时加载卡顿
+        // &#^#& 提前初始化ASR模型，避免开始录制时加载卡顿
         new Thread(() -> {
             try {
                 if (voskASR.isModelExists()) {
                     voskASR.init();
                     setupASRCallbacks();
-                    MainApp.subtitleOverlay.showStatusMessage("✅ 语音模型加载完成", "按F9开始录制，双击字幕快速开始", 3000);
+                    // &#^#& 静态调用
+                    MainApp.subtitleOverlay.showStatusMessage("✅ 语音模型加载完成", "按F9开始录制，双击字幕快速开始",
+                            3000);
                 }
             } catch (Exception e) {
-                MainApp.subtitleOverlay.showStatusMessage("❌ 语音模型加载失败", "请检查文件完整性或网络连接", 3000);
+                // &#^#& 静态调用
+                MainApp.subtitleOverlay.showStatusMessage("❌ 语音模型加载失败", "请检查文件完整性或网络连接",
+                3000);
                 e.printStackTrace();
             }
         }, "ASR-Init-Thread").start();
@@ -85,35 +84,37 @@ public class RecordingManager {
      * 配置ASR回调
      */
     public void setupASRCallbacks() {
-        // 实时临时结果（识别中...）
+        // &#^#& 实时临时结果（识别中...）
         voskASR.setOnPartialResult(text -> {
-            if (!isRecording || isPaused || text.isEmpty())
+            if (!isRecording || isPaused || text.isEmpty()){
                 return;
+            }
+            // &#^#& 静态调用
             Platform.runLater(() -> MainApp.subtitleOverlay.showFinalText(text));
         });
 
-        // 最终确认结果（一句话说完）
+        // &#^#& 最终确认结果（一句话说完）
         voskASR.setOnFinalResult(text -> {
-            if (!isRecording || isPaused || text.isEmpty())
+            if (!isRecording || isPaused || text.isEmpty()){
                 return;
-
+            }
             Platform.runLater(() -> {
                 long currentTime = getCurrentRecordingTime();
                 lastFinalResultTime = System.currentTimeMillis();
 
                 currentSentence.append(text);
 
-                // 判断是否需要分段（句号/问号/感叹号结尾，或达到最大长度，或超过最长时长）
+                // &#^#& 判断是否需要分段（句号/问号/感叹号结尾，或达到最大长度，或超过最长时长）
                 boolean shouldSplit = currentSentence.length() >= MAX_SENTENCE_LENGTH ||
                         (currentTime - sentenceStartTime) >= MAX_SENTENCE_DURATION_MS ||
                         text.endsWith("。") || text.endsWith("！") || text.endsWith("？") ||
                         text.endsWith(".") || text.endsWith("!") || text.endsWith("?");
 
                 if (shouldSplit && currentSentence.length() > 1) {
-                    // 保存一句字幕
+                    // &#^#& 保存一句字幕
                     SubtitleItem item = new SubtitleItem();
                     String finalText = currentSentence.toString().trim();
-                    // 自动加标点（如果没有）
+                    // &#^#& 自动加标点（如果没有）
                     if (!finalText.endsWith("。") && !finalText.endsWith("？") &&
                             !finalText.endsWith("！") && !finalText.endsWith(".") &&
                             !finalText.endsWith("?") && !finalText.endsWith("!")) {
@@ -124,10 +125,11 @@ public class RecordingManager {
                     item.setEndTime(currentTime);
                     subtitles.add(item);
 
-                    // 更新悬浮窗显示最终结果
+                    // &#^#& 更新悬浮窗显示最终结果
+                    // &#^#& 静态调用
                     MainApp.subtitleOverlay.showFinalText(finalText);
 
-                    // 重置句子缓冲
+                    // &#^#& 重置句子缓冲
                     currentSentence.setLength(0);
                     sentenceStartTime = currentTime;
                 }
@@ -136,6 +138,7 @@ public class RecordingManager {
 
         voskASR.setOnError(e -> {
             Platform.runLater(() -> {
+                // &#^#& 静态调用
                 MainApp.subtitleOverlay.showStatusMessage("❌ 识别错误", e.getMessage(), 5000);
             });
         });
@@ -146,12 +149,12 @@ public class RecordingManager {
      */
     private boolean initAudio() {
         try {
-            // Vosk要求的音频格式：16kHz, 16bit, 单声道, PCM有符号, 小端序
+            // &#^#& Vosk要求的音频格式：16kHz, 16bit, 单声道, PCM有符号, 小端序
             AudioFormat format = VoskASR.VOSK_AUDIO_FORMAT;
             DataLine.Info info = new DataLine.Info(TargetDataLine.class, format);
 
             if (!AudioSystem.isLineSupported(info)) {
-                // 尝试查找所有可用麦克风线路
+                // &#^#& 尝试查找所有可用麦克风线路
                 Mixer.Info[] mixerInfos = AudioSystem.getMixerInfo();
                 for (Mixer.Info mixerInfo : mixerInfos) {
                     Mixer mixer = AudioSystem.getMixer(mixerInfo);
@@ -160,7 +163,7 @@ public class RecordingManager {
                         if (lineInfo.getLineClass().equals(TargetDataLine.class)) {
                             try {
                                 audioLine = (TargetDataLine) mixer.getLine(lineInfo);
-                                audioLine.open(format, 16000); // 16KB缓冲区，减少延迟
+                                audioLine.open(format, 16000); // &#^#& 16KB缓冲区，减少延迟
                                 logger.info("初始化音频完成");
                                 return true;
                             } catch (Exception ignored) {
@@ -174,13 +177,13 @@ public class RecordingManager {
             }
 
             audioLine = (TargetDataLine) AudioSystem.getLine(info);
-            audioLine.open(format, 16000); // 增大缓冲区，减少爆音
+            audioLine.open(format, 16000); // &#^#& 增大缓冲区，减少爆音
 
-            // 尝试优化麦克风增益（可选）
+            // &#^#& 尝试优化麦克风增益（可选）
             try {
                 if (audioLine.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
                     FloatControl gainControl = (FloatControl) audioLine.getControl(FloatControl.Type.MASTER_GAIN);
-                    // 设置适中增益，避免过载爆音或声音太小
+                    // &#^#& 设置适中增益，避免过载爆音或声音太小
                     float maxGain = gainControl.getMaximum();
                     float minGain = gainControl.getMinimum();
                     gainControl.setValue(Math.min(maxGain - 3.0f, Math.max(minGain, 0.0f)));
@@ -192,7 +195,9 @@ public class RecordingManager {
         } catch (Exception e) {
             e.printStackTrace();
             Platform.runLater(() -> {
-                MainApp.subtitleOverlay.showStatusMessage("❌ 麦克风初始化失败", e.getMessage(), 5000);
+                // &#^#& 静态调用
+                MainApp.subtitleOverlay.showStatusMessage("❌ 麦克风初始化失败", e.getMessage(),
+                        5000);
             });
             return false;
         }
@@ -206,8 +211,9 @@ public class RecordingManager {
             return false;
 
         try {
-            // 检查模型
+            // &#^#& 检查模型
             if (!voskASR.isModelExists()) {
+                // &#^#& 静态调用
                 Platform.runLater(() -> {
                     MainApp.subtitleOverlay.showStatusMessage("⚠️ 请先下载语音模型",
                             "右键 → 语音模型设置 查看下载说明", 5000);
@@ -215,14 +221,14 @@ public class RecordingManager {
                 return false;
             }
 
-            // 初始化音频
+            // &#^#& 初始化音频
             if (!initAudio()) {
                 return false;
             }
 
             logger.info("音频已打开，音频正常");
 
-            // 创建输出目录
+            // &#^#& 创建输出目录
             File outputDir = new File("recordings");
             if (!outputDir.exists()) {
                 outputDir.mkdirs();
@@ -232,16 +238,16 @@ public class RecordingManager {
             outputVideoPath = new File(outputDir, "recording_" + timestamp + ".mp4").getAbsolutePath();
             outputSrtPath = new File(outputDir, "recording_" + timestamp + ".srt").getAbsolutePath();
 
-            // 创建音频分发器（先创建但不启动）
+            // &#^#& 创建音频分发器（先创建但不启动）
             audioDispatcher = new AudioDispatcher(audioLine);
 
-            // 初始化屏幕录制器
+            // &#^#& 初始化屏幕录制器
             screenRecorder = new ScreenRecorder(x, y, width, height, outputVideoPath, audioDispatcher);
 
-            // 开始语音识别（注册 Vosk 消费者）
+            // &#^#& 开始语音识别（注册 Vosk 消费者）
             voskASR.startRecognition(audioDispatcher, audioLine);
 
-            // 开始录音，然后启动分发器（确保消费者已注册）
+            // &#^#& 开始录音，然后启动分发器（确保消费者已注册）
             audioLine.start();
 
             if (!screenRecorder.start()) {
@@ -249,13 +255,13 @@ public class RecordingManager {
             }
             audioDispatcher.start();
 
-            // 如果ASR还没初始化则先初始化
+            // &#^#& 如果ASR还没初始化则先初始化
             if (!voskASR.init()) {
                 throw new Exception("语音识别模型初始化失败");
             }
             setupASRCallbacks();
 
-            // 重置字幕数据
+            // &#^#& 重置字幕数据
             subtitles.clear();
             currentSentence.setLength(0);
             sentenceStartTime = 0;
@@ -266,12 +272,13 @@ public class RecordingManager {
             isPaused = false;
             isRecording = true;
 
-            // 更新UI状态
+            // &#^#& 更新UI状态
+            // &#^#& 静态调用
             MainApp.subtitleOverlay.updateRecordingStatus(true, false);
             MainApp.subtitleOverlay.clearSubtitle();
             MainApp.subtitleOverlay.showStatusMessage("● 录制开始", "", 1500);
 
-            // 启动时间更新线程
+            // &#^#& 启动时间更新线程
             startTimeUpdateThread();
 
             return true;
@@ -279,6 +286,7 @@ public class RecordingManager {
         } catch (Exception e) {
             e.printStackTrace();
             cleanup();
+            // &#^#& 静态调用
             Platform.runLater(() -> {
                 MainApp.subtitleOverlay.updateRecordingStatus(false, false);
                 MainApp.subtitleOverlay.showStatusMessage("❌ 录制启动失败", e.getMessage(), 5000);
@@ -300,7 +308,7 @@ public class RecordingManager {
         if (screenRecorder != null) {
             screenRecorder.pause();
         }
-
+        // &#^#& 静态调用
         MainApp.subtitleOverlay.updateRecordingStatus(true, true);
         MainApp.subtitleOverlay.showStatusMessage("⏸ 已暂停", "", 1000);
     }
@@ -318,7 +326,7 @@ public class RecordingManager {
         if (screenRecorder != null) {
             screenRecorder.resume();
         }
-
+        // &#^#& 静态调用
         MainApp.subtitleOverlay.updateRecordingStatus(true, false);
         MainApp.subtitleOverlay.showStatusMessage("● 录制恢复", "", 1000);
     }
@@ -333,16 +341,16 @@ public class RecordingManager {
         isRecording = false;
 
         try {
-            // 停止语音识别
+            // &#^#& 停止语音识别
             voskASR.stopRecognition();
 
-            // 停止录制
+            // &#^#& 停止录制
             if (screenRecorder != null) {
                 screenRecorder.stop();
                 screenRecorder = null;
             }
 
-            // 停止音频分发
+            // &#^#& 停止音频分发
             if (audioDispatcher != null) {
                 audioDispatcher.stop();
                 audioDispatcher = null;
@@ -354,7 +362,7 @@ public class RecordingManager {
                 audioLine = null;
             }
 
-            // 处理最后剩余的字幕
+            // &#^#& 处理最后剩余的字幕
             if (currentSentence.length() > 0) {
                 SubtitleItem item = new SubtitleItem();
                 String text = currentSentence.toString().trim();
@@ -365,21 +373,24 @@ public class RecordingManager {
                 item.setStartTime(sentenceStartTime);
                 item.setEndTime(getCurrentRecordingTime());
                 subtitles.add(item);
+                // &#^#& 静态调用
                 MainApp.subtitleOverlay.showFinalText(text);
             }
 
-            // 导出SRT字幕文件
+            // &#^#& 导出SRT字幕文件
             exportSrtFile();
 
-            // 更新UI
+            // &#^#& 更新UI
+            // &#^#& 静态调用
             MainApp.subtitleOverlay.updateRecordingStatus(false, false);
             MainApp.subtitleOverlay.recordingComplete(outputVideoPath, outputSrtPath);
 
-            // 显示消息
+            // &#^#& 显示消息
             new SystemTrayIcon().showStatusMessage("保存文件：" + outputVideoPath + "\n" +
                     "字幕文件：" + outputSrtPath);
         } catch (Exception e) {
             e.printStackTrace();
+            // &#^#& 静态调用
             MainApp.subtitleOverlay.showStatusMessage("❌ 停止录制出错", e.getMessage(), 3000);
         }
     }
@@ -416,12 +427,13 @@ public class RecordingManager {
                 if (!isPaused) {
                     long currentTime = getCurrentRecordingTime();
                     Platform.runLater(() -> {
+                        // &#^#& 静态调用
                         MainApp.subtitleOverlay.updateSubtitle(currentTime);
 
-                        // 静音超过阈值自动断句
+                        // &#^#& 静音超过阈值自动断句
                         if (currentSentence.length() > 0 &&
                                 System.currentTimeMillis() - lastFinalResultTime > SILENCE_THRESHOLD_MS) {
-                            // 强制断句
+                            // &#^#& 强制断句
                             SubtitleItem item = new SubtitleItem();
                             String text = currentSentence.toString().trim();
                             if (!text.endsWith("。"))
@@ -430,6 +442,7 @@ public class RecordingManager {
                             item.setStartTime(sentenceStartTime);
                             item.setEndTime(currentTime);
                             subtitles.add(item);
+                            // &#^#& 静态调用
                             MainApp.subtitleOverlay.showFinalText(text);
                             currentSentence.setLength(0);
                             sentenceStartTime = currentTime;
@@ -471,40 +484,32 @@ public class RecordingManager {
         }
     }
 
+    /**
+     * 是否录制
+     */
     public boolean isRecording() {
         return isRecording;
     }
 
+    /**
+     * 是否暂停
+     */
     public boolean isPaused() {
         return isPaused;
     }
 
+    /**
+     * 设置ASR模型路径
+     */
     public void setModelPath(String modelPath) {
         voskASR.setModelPath(modelPath);
     }
 
+    /**
+     * 初始化语音识别器
+     */
     public boolean initASR() {
         return voskASR.init();
     }
 
-    // public void setOnStatusUpdate(Consumer<String> onStatusUpdate) {
-    // this.onStatusUpdate = onStatusUpdate;
-    // }
-
-    // public void setOnSubtitleUpdate(Consumer<String> onSubtitleUpdate) {
-    // this.onSubtitleUpdate = onSubtitleUpdate;
-    // }
-
-    // public void setOnTimeUpdate(Consumer<Long> onTimeUpdate) {
-    // this.onTimeUpdate = onTimeUpdate;
-    // }
-
-    // public void setOnRecordingComplete(Consumer<String[]> onRecordingComplete) {
-    // // 录制完成回调，传入视频路径和字幕路径
-    // this.onRecordingComplete = onRecordingComplete;
-    // }
-
-    // public void setOnError(Consumer<Throwable> onError) {
-    // this.onError = onError;
-    // }
 }

@@ -16,12 +16,10 @@ public class SystemTrayIcon {
 
     // 创建托盘图标（使用默认系统图标）
     private Image image = Toolkit.getDefaultToolkit().createImage(
-            getClass().getResource("/icon.png") != null
-                    ? getClass().getResource("/icon.png")
-                    : Toolkit.getDefaultToolkit().getClass().getResource("/java/awt/TrayIcon.class"));
+            getClass().getResource("/img/rec-ons-icon-48.png"));
 
     // 托盘变量
-    private TrayIcon trayIcon = new TrayIcon(image,"RecOns屏幕录制");
+    private TrayIcon trayIcon = new TrayIcon(image, "RecOns屏幕录制");
 
     public void install() {
         try {
@@ -31,6 +29,7 @@ public class SystemTrayIcon {
             MenuItem showItem = new MenuItem("显示字幕窗口");
             showItem.addActionListener(e -> {
                 javafx.application.Platform.runLater(() -> {
+                    // 静态调用
                     MainApp.subtitleOverlay.show();
                 });
             });
@@ -38,13 +37,15 @@ public class SystemTrayIcon {
             MenuItem startItem = new MenuItem("开始/停止录制 (F9)");
             startItem.addActionListener(e -> {
                 javafx.application.Platform.runLater(() -> {
+                    // 静态调用
                     if (MainApp.recordingManager.isRecording()) {
                         MainApp.recordingManager.stopRecording();
                     } else {
                         if (MainApp.recordingManager.isModelExists()) {
                             GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
                             Rectangle bounds = ge.getDefaultScreenDevice().getDefaultConfiguration().getBounds();
-                            MainApp.recordingManager.startRecording(bounds.x, bounds.y, bounds.width, bounds.height);
+                            MainApp.recordingManager.startRecording(bounds.x, bounds.y, bounds.width,
+                                    bounds.height);
                         }
                     }
                 });
@@ -62,6 +63,7 @@ public class SystemTrayIcon {
             });
 
             MenuItem exitItem = new MenuItem("退出");
+            // 静态调用
             exitItem.addActionListener(e -> {
                 if (MainApp.recordingManager.isRecording()) {
                     MainApp.recordingManager.stopRecording();
@@ -81,6 +83,7 @@ public class SystemTrayIcon {
             trayIcon.setImageAutoSize(true);
 
             // 双击托盘图标显示窗口
+            // 静态调用
             trayIcon.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
