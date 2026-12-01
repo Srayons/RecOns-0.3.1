@@ -5,10 +5,17 @@ import org.bytedeco.ffmpeg.global.avutil;
 import org.bytedeco.javacv.FFmpegFrameRecorder;
 import org.bytedeco.javacv.Frame;
 import org.bytedeco.javacv.Java2DFrameConverter;
+import org.bytedeco.opencv.global.opencv_core;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.subtitlerecorder.MainApp;
 import com.subtitlerecorder.asr.AudioDispatcher;
+import com.subtitlerecorder.free.ui.FlayTopCloud;
+import com.subtitlerecorder.shell.JavaPowershell;
+import com.subtitlerecorder.util.ConfigOffLine;
+
+import javafx.scene.control.Button;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -22,12 +29,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 屏幕录制器 - 负责屏幕画面采集和音视频编码
- * 音频从外部传入的TargetDataLine获取，格式统一为16kHz 16bit 单声道（Vosk要求的格式）
  */
 public class ScreenRecorder {
     private static final Logger logger = LoggerFactory.getLogger(ScreenRecorder.class);
 
-    private FFmpegFrameRecorder recorder;
+    private static FFmpegFrameRecorder recorder;
+    private JavaPowershell powershell;
 
     private Robot robot;
     private Rectangle captureArea;
@@ -35,7 +42,6 @@ public class ScreenRecorder {
     private int captureWidth;
     private int captureHeight;
 
-    // &#^#& &#^#& private TargetDataLine audioLine;
     private AudioDispatcher audioDispatcher;
     private BlockingQueue<byte[]> audioQueue;
 
@@ -52,21 +58,22 @@ public class ScreenRecorder {
     private Java2DFrameConverter frameConverter;
 
     private static final String WATERMARK_TEXT = "RecOns 屏幕录制";
-    private static final int VIDEO_FPS = 30;
-    private static final int VIDEO_BITRATE = 4000000; // &#^#& 4Mbps
-    private static final int AUDIO_SAMPLE_RATE = 16000; // &#^#& &#^#& Vosk统一格式
-    private static final int AUDIO_CHANNELS = 1;
+    private static final int VIDEO_FPS = 90 / 3;
+    private static final int VIDEO_BITRATE = 14 * 1024 * 1024; // &#^#& 14Mbps
+    private static final int AUDIO_SAMPLE_RATE = 16000; // &#^#& Vosk统一格式
+    private static final int AUDIO_CHANNELS = 1; // &#^#& Vosk统一格式
+
     private static final int AUDIO_BITRATE = 128000;
 
     /**
      * 构造函数
      * 
-     * @param x          录制区域起始X
-     * @param y          录制区域起始Y
-     * @param width      录制区域宽度
-     * @param height     录制区域高度
-     * @param outputPath 输出MP4文件路径
-     * @param audioLine  已打开的音频线路（由RecordingManager管理）
+     * @param x               录制区域起始X
+     * @param y               录制区域起始Y
+     * @param width           录制区域宽度
+     * @param height          录制区域高度
+     * @param outputPath      输出MP4文件路径
+     * @param audioDispatcher 音频分发器
      */
     public ScreenRecorder(int x, int y, int width, int height, String outputPath, AudioDispatcher audioDispatcher)
             throws AWTException {
@@ -86,7 +93,7 @@ public class ScreenRecorder {
         }
     }
 
-    private static int makeEven(int value) {
+    private int makeEven(int value) {
         return (value >> 1) << 1;
     }
 
@@ -94,10 +101,13 @@ public class ScreenRecorder {
      * 开始录制
      */
     public boolean start() {
-        if (isRunning.get())
+        if (isRunning.get()) {
             return false;
+        }
 
         try {
+            // 重新加载配置
+            ConfigOffLine.load();
             initRecorder();
 
             isRunning.set(true);
@@ -127,18 +137,52 @@ public class ScreenRecorder {
         recorder.setFormat("mp4");
 
         recorder.setVideoCodec(avcodec.AV_CODEC_ID_H264);
-        recorder.setVideoBitrate(VIDEO_BITRATE);
+
+        powershell = new JavaPowershell();
+
+        String powershellCommand = powershell.powershellCommand("SelectVideoVName");
+        boolean IsContains = powershellCommand.contains("AMD Radeon");
+        if (IsContains) {
+            recorder.setVideoCodecName("h264_amf");
+        } else {
+            recorder.setVideoCodecName("h264_nvenc");
+        }
+        logger.info("当前显卡 GPU ：{}", powershellCommand);
+        logger.info("当前 VideoCodecName：{}", recorder.getVideoCodecName());
         recorder.setFrameRate(VIDEO_FPS);
-        recorder.setVideoOption("preset", "ultrafast");
+        recorder.setVideoBitrate(VIDEO_BITRATE);
         recorder.setVideoOption("tune", "zerolatency");
+        recorder.setVideoOption("usage", "transcoding");
+        // recorder.setVideoOption("preset", "ultrafast");
+        // recorder.setVideoOption("crf", "14"); // 恒定质量模式，18 为高质量
         recorder.setGopSize(VIDEO_FPS * 2);
+        boolean openHw = ConfigOffLine.isOpenHw();
+        // GPU 硬件加速
+        if (openHw) {
+            int cudaOnDicCount = opencv_core.getCudaEnabledDeviceCount();
+            logger.info("cuda数量：{}", cudaOnDicCount);
+            if (cudaOnDicCount <= 0) {
+                MainApp.subtitleOverlay.showStatusMessage("⚠️ 检查 GPU 硬件加速", "当前环境不支持", 3000);
+            } else {
+                recorder.setOption("hwaccel", "cuda");
+            }
+        }
+        // 录制时显示鼠标
+        boolean showCursor = ConfigOffLine.isShowCursor();
+        if (showCursor) {
+            recorder.setOption("draw_mouse", "1");
+            // recorder.setOption("capture_cursor", "1");
+            MainApp.subtitleOverlay.showStatusMessage("⚠️ 检查 录制鼠标指针", "当前不支持配置", 3000);
+        }
 
-        recorder.setAudioCodec(avcodec.AV_CODEC_ID_AAC);
-        recorder.setAudioChannels(AUDIO_CHANNELS);
-        recorder.setSampleRate(AUDIO_SAMPLE_RATE);
-        recorder.setAudioBitrate(AUDIO_BITRATE);
-        recorder.setSampleFormat(avutil.AV_SAMPLE_FMT_FLTP);
-
+        boolean isMicEnabled = ConfigOffLine.isMicEnabled();
+        if (isMicEnabled) {
+            recorder.setAudioCodec(avcodec.AV_CODEC_ID_AAC);
+            recorder.setAudioChannels(AUDIO_CHANNELS);
+            recorder.setSampleRate(AUDIO_SAMPLE_RATE);
+            recorder.setAudioBitrate(AUDIO_BITRATE);
+            recorder.setSampleFormat(avutil.AV_SAMPLE_FMT_FLT);
+        }
         recorder.start();
         logger.info("FFmpeg录制器初始化完成, 视频: {}x{}, 音频: {}Hz {}ch",
                 captureWidth, captureHeight, AUDIO_SAMPLE_RATE, AUDIO_CHANNELS);
@@ -150,7 +194,7 @@ public class ScreenRecorder {
     private void startVideoCapture() {
         frameScheduler = Executors.newSingleThreadScheduledExecutor();
         long frameInterval = 1000 / VIDEO_FPS;
-
+        boolean closeRecder = ConfigOffLine.isCloseRecder();
         frameScheduler.scheduleAtFixedRate(() -> {
             if (!isRunning.get() || isPaused.get()) {
                 return;
@@ -184,8 +228,10 @@ public class ScreenRecorder {
                 }
 
                 Frame frame = frameConverter.convert(screenCapture);
-
                 if (frame != null) {
+                    int screenRgb = screenCapture.getRGB(0, 1);
+                    audioDispatcher.setScreenRGB(screenRgb);
+                    calcIsActiveTime(closeRecder, screenRgb);
                     synchronized (recorder) {
                         long timestamp = (captureTime - startTime - pausedDuration) * 1000;
                         recorder.setTimestamp(timestamp);
@@ -194,54 +240,44 @@ public class ScreenRecorder {
                 }
             } catch (Exception e) {
                 logger.error("视频帧捕获失败", e);
-                e.printStackTrace();
+                // e.printStackTrace();
             }
         }, 0, frameInterval, TimeUnit.MILLISECONDS);
+
     }
 
-    /**
-     * 启动音频采集与编码（无声）
-     */
-    private void startAudioCaptureOld() {
-        // &#^#& 注册消费者
-        audioQueue = audioDispatcher.registerConsumer();
-        audioExecutor = Executors.newSingleThreadExecutor();
+    private void calcIsActiveTime(boolean closeRecder, int isBlackSceen) throws InterruptedException {
+        // 息屏设置
+        if (closeRecder) {
+            boolean isActive = true;
 
-        audioExecutor.submit(() -> {
-            // &#^#& byte[] buffer = new byte[4096];
-            try {
-                while (isRunning.get()) {
-                    if (isPaused.get()) {
-                        Thread.sleep(1100);
-                        continue;
-                    }
+            // logger.warn("屏幕值：{}", isBlackSceen);
+            // 屏幕坐标值：-13748938
+            // 屏幕坐标值：-13024701
+            // 屏幕坐标值：-13617608
 
-                    // &#^#& if (!audioLine.isOpen() || !audioLine.isActive()) {
-                    // &#^#& Thread.sleep(3000);
-                    // &#^#& continue;
-                    // &#^#& }
-
-                    byte[] data = audioQueue.poll(200, TimeUnit.MILLISECONDS);
-
-                    if (data != null && data.length > 0) {
-                        // &#^#& int bytesRead = audioLine.read(data, 0, data.length);
-                        // &#^#& if (bytesRead > 0 && data.length > 0) {
-                        // &#^#& synchronized (recorder) {
-                        // &#^#& recordAudioData(data, data.length);
-                        // &#^#& }
-                        // &#^#& }
-                    }
-                }
-            } catch (Exception e) {
-                if (isRunning.get()) {
-                    logger.error("音频捕获失败", e);
-                }
+            if (isBlackSceen < -15132133) {
+                isActive = false;
             }
-        });
+
+            if (isBlackSceen <= -13024701 && isBlackSceen >= -13748938) {
+                isActive = false;
+            }
+
+            // 执行暂停录制，超时停止录制
+            if (!isActive) {
+                logger.info("🔒 已锁屏 ⏸ 暂停");
+                MainApp.subtitleOverlay.show();
+                // 暂停录制
+                MainApp.recordingManager.pauseRecording();
+                // 流体云 更新显示状态
+                MainApp.subtitleOverlay.geFlayTopCloudByBtnRecord();
+            }
+        }
     }
 
     /**
-     * 启动音频采集与编码（有声）
+     * 启动音频采集与编码
      */
     private void startAudioCapture() {
         audioQueue = audioDispatcher.registerConsumer();
@@ -252,21 +288,17 @@ public class ScreenRecorder {
             try {
                 while (isRunning.get()) {
                     if (isPaused.get()) {
-                        Thread.sleep(200);
+                        Thread.sleep(1000);
                         continue;
                     }
 
-                    // &#^#& if (!audioLine.isOpen() || !audioLine.isActive()) {
-                    // &#^#& Thread.sleep(3000);
-                    // &#^#& continue;
-                    // &#^#& }
-
-                    byte[] data = audioQueue.poll(43, TimeUnit.MILLISECONDS);
+                    byte[] data = audioQueue.poll(63 + 2, TimeUnit.MILLISECONDS);
                     if (data != null && data.length > 0) {
                         if (firstPacket) {
                             logger.info("ScreenRecorder 收到第一个音频包，大小: {} bytes", data.length);
                             firstPacket = false;
                         }
+
                         synchronized (recorder) {
                             recordAudioData(data, data.length);
                         }
@@ -299,8 +331,10 @@ public class ScreenRecorder {
             Frame audioFrame = new Frame();
             audioFrame.sampleRate = AUDIO_SAMPLE_RATE;
             audioFrame.audioChannels = AUDIO_CHANNELS;
-            audioFrame.samples = new Buffer[] { ByteBuffer.allocateDirect(sampleCount * 4)
-                    .order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().put(floatSamples).flip() };
+            audioFrame.samples = new Buffer[] {
+                    ByteBuffer.allocateDirect(sampleCount * 4)
+                            .order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().put(floatSamples).flip()
+            };
 
             long timestamp = (System.currentTimeMillis() - startTime - pausedDuration) * 1000;
             recorder.setTimestamp(timestamp);
@@ -314,8 +348,9 @@ public class ScreenRecorder {
      * 暂停录制
      */
     public void pause() {
-        if (!isRunning.get() || isPaused.get())
+        if (!isRunning.get() || isPaused.get()) {
             return;
+        }
 
         isPaused.set(true);
         pauseStartTime = System.currentTimeMillis();
@@ -326,8 +361,9 @@ public class ScreenRecorder {
      * 恢复录制
      */
     public void resume() {
-        if (!isRunning.get() || !isPaused.get())
+        if (!isRunning.get() || !isPaused.get()) {
             return;
+        }
 
         pausedDuration += System.currentTimeMillis() - pauseStartTime;
         isPaused.set(false);

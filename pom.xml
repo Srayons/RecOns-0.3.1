@@ -48,6 +48,56 @@
             <groupId>org.bytedeco</groupId>
             <artifactId>javacv-platform</artifactId>
             <version>${javacv.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>artoolkitplus</artifactId>
+                </exclusion>
+                <!-- <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>javacpp</artifactId>
+                </exclusion>-->
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>flycapture</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>leptonica</artifactId>
+                </exclusion> 
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>libdc1394</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>libfreenect</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>libfreenect2</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>librealsense</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>librealsense2</artifactId>
+                </exclusion>
+                <!-- <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>openblas</artifactId>
+                </exclusion> -->
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>videoinput</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bytedeco</groupId>
+                    <artifactId>tesseract</artifactId>
+                </exclusion> 
+            </exclusions>
         </dependency>
 
         <!-- Vosk 本地离线语音识别引擎（完全免费，无需联网、无需API密钥） -->
@@ -58,7 +108,7 @@
         </dependency>
 
         <!-- JNA：调用 Windows / macOS 原生 GPS API -->
-        <dependency>
+        <!-- <dependency>
             <groupId>net.java.dev.jna</groupId>
             <artifactId>jna</artifactId>
             <version>5.13.0</version>
@@ -67,7 +117,7 @@
             <groupId>net.java.dev.jna</groupId>
             <artifactId>jna-platform</artifactId>
             <version>5.13.0</version>
-        </dependency>
+        </dependency> -->
 
         <!-- 串口 GPS 模块支持（可选） -->
         <dependency>
@@ -181,6 +231,10 @@
                                         <exclude>META-INF/*.SF</exclude>
                                         <exclude>META-INF/*.DSA</exclude>
                                         <exclude>META-INF/*.RSA</exclude>
+                                        <!-- <exclude>META-INF/maven/*/*/*-macosx-*.jar</exclude>
+                                        <exclude>META-INF/maven/*/*/*-ios-*.jar</exclude>
+                                        <exclude>META-INF/maven/*/*/*-linux-*.jar</exclude>
+                                        <exclude>META-INF/mavem/*/*/*-android-*/*/*.jar</exclude> -->
                                         <!-- 排除 module-info.class，防止强封装问题 -->
                                         <exclude>module-info.class</exclude>
                                     </excludes>

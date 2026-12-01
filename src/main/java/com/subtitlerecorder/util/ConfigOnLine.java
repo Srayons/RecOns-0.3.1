@@ -13,20 +13,20 @@ import java.io.InputStream;
 /**
  * 配置管理器 - 单例模式
  */
-public class ConfigManager {
-    private static final Logger logger = LoggerFactory.getLogger(ConfigManager.class);
-    private static ConfigManager instance;
+public class ConfigOnLine {
+    private static final Logger logger = LoggerFactory.getLogger(ConfigOnLine.class);
+    private static ConfigOnLine instance;
     private PropertiesConfiguration config;
 
-    private ConfigManager() {
+    private ConfigOnLine() {
         loadConfig();
     }
 
-    public static ConfigManager getInstance() {
+    public static ConfigOnLine getInstance() {
         if (instance == null) {
-            synchronized (ConfigManager.class) {
+            synchronized (ConfigOnLine.class) {
                 if (instance == null) {
-                    instance = new ConfigManager();
+                    instance = new ConfigOnLine();
                 }
             }
         }

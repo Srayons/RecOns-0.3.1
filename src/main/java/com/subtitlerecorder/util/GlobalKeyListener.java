@@ -5,6 +5,7 @@ import com.github.kwhat.jnativehook.NativeHookException;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
 import com.subtitlerecorder.MainApp;
+import com.subtitlerecorder.free.ui.SystemTrayIcon;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +41,7 @@ public class GlobalKeyListener implements NativeKeyListener {
             logger.error("无法注册全局快捷键，需要以管理员权限运行", e);
             // 静态调用
             MainApp.subtitleOverlay.showStatusMessage("⚠️ 快捷键不可用",
-            "请以管理员权限运行软件，或使用右键菜单操作", 5000);
+                    "请以管理员权限运行软件，或使用右键菜单操作", 5000);
         }
     }
 
@@ -66,6 +67,7 @@ public class GlobalKeyListener implements NativeKeyListener {
             javafx.application.Platform.runLater(() -> {
                 if (MainApp.recordingManager.isRecording()) {
                     MainApp.recordingManager.stopRecording();
+                    MainApp.subtitleOverlay.show();
                 } else {
                     if (!MainApp.recordingManager.isModelExists()) {
                         MainApp.subtitleOverlay.showStatusMessage("⚠️ 请先下载语音模型",
@@ -77,6 +79,9 @@ public class GlobalKeyListener implements NativeKeyListener {
                     java.awt.Rectangle bounds = ge.getDefaultScreenDevice().getDefaultConfiguration().getBounds();
                     MainApp.recordingManager.startRecording(bounds.x, bounds.y, bounds.width,
                             bounds.height);
+                    // &#^#& 显示消息
+                    SystemTrayIcon systemTrayIcon = new SystemTrayIcon();
+                    systemTrayIcon.showStatusMessage("开始/停止录制（F9）");
                 }
             });
         } else if (keyCode == NativeKeyEvent.VC_F10) {

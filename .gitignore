@@ -1,11 +1,17 @@
 # 忽略目录
+.vscode/
 target/
 recordings/
-recordersApp/*
+
 models/
-.vscode/
 installer/
 created-app/
+oldJavaClass/
+ffmpeg/doc/
+ffmpeg/log/
+ffmpeg/bin/ffprobe.exe
+ffmpeg/bin/ffplay.exe
+ffmpeg/presets/*
 
 # 忽略文件格式
 *.zip

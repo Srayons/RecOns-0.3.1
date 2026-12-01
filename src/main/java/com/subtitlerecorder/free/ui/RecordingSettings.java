@@ -1,4 +1,4 @@
-package com.subtitlerecorder.ui;
+package com.subtitlerecorder.free.ui;
 
 /**
  * 录制设置 - 单例模式保存用户配置

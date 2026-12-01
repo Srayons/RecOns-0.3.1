@@ -1,4 +1,4 @@
-package com.subtitlerecorder.ui;
+package com.subtitlerecorder.free.ui;
 
 import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.Scene;
@@ -29,7 +29,8 @@ public class AreaSelector {
     private double startX, startY;
     private Label hintLabel;
 
-    public AreaSelector() {}
+    public AreaSelector() {
+    }
 
     public AreaSelector(Consumer<Rectangle> callback) {
         this.onAreaSelected = callback;
@@ -76,9 +77,15 @@ public class AreaSelector {
             root.getChildren().add(hintLabel);
 
             // 鼠标事件
-            scene.setOnMousePressed(this::onMousePressed);
-            scene.setOnMouseDragged(this::onMouseDragged);
-            scene.setOnMouseReleased(this::onMouseReleased);
+            scene.setOnMousePressed((event) -> {
+                onMousePressed(event);
+            });
+            scene.setOnMouseDragged((event) -> {
+                onMouseDragged(event);
+            });
+            scene.setOnMouseReleased((event) -> {
+                onMouseReleased(event);
+            });
 
             // ESC取消
             scene.setOnKeyPressed(e -> {

@@ -1,11 +1,22 @@
-package com.subtitlerecorder.ui;
+package com.subtitlerecorder.free.ui;
 
 import com.subtitlerecorder.MainApp;
 
-import java.awt.*;
+import javafx.stage.Stage;
+import javafx.scene.image.Image;
+
+import java.awt.Desktop;
+import java.awt.GraphicsEnvironment;
+import java.awt.MenuItem;
+import java.awt.PopupMenu;
+import java.awt.Rectangle;
+import java.awt.SystemTray;
+import java.awt.Toolkit;
+import java.awt.TrayIcon;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.net.URL;
 
 /**
  * 系统托盘图标
@@ -15,7 +26,7 @@ public class SystemTrayIcon {
     private SystemTray tray = SystemTray.getSystemTray();
 
     // 创建托盘图标（使用默认系统图标）
-    private Image image = Toolkit.getDefaultToolkit().createImage(
+    private java.awt.Image image = Toolkit.getDefaultToolkit().createImage(
             getClass().getResource("/img/rec-ons-icon-48.png"));
 
     // 托盘变量
@@ -109,6 +120,19 @@ public class SystemTrayIcon {
             }
         } catch (Exception err) {
             err.printStackTrace();
+        }
+    }
+
+    public void showIcon(Stage primaryStage) {
+        // 1. 加载图标资源
+        // 注意：路径以 "/" 开头表示从 classpath 根目录（即 resources 文件夹）开始查找
+        URL iconUrl = getClass().getResource("/img/logo-icon.png");
+
+        if (iconUrl != null) {
+            Image icon = new Image(iconUrl.toString());
+            primaryStage.getIcons().add(icon);
+        } else {
+            System.err.println("错误：未找到图标文件 /img/logo-icon.png");
         }
     }
 }

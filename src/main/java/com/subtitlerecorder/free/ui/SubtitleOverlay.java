@@ -1,30 +1,32 @@
-package com.subtitlerecorder.ui;
+package com.subtitlerecorder.free.ui;
 
 import java.awt.Desktop;
-import java.awt.GraphicsDevice;
-import java.awt.GraphicsEnvironment;
-import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.security.Permissions;
 import java.util.Optional;
 
+import org.apache.commons.lang.StringUtils;
 import org.bytedeco.javacv.Frame;
 import org.bytedeco.javacv.FrameGrabber;
 import org.bytedeco.javacv.Java2DFrameConverter;
 import org.bytedeco.javacv.OpenCVFrameGrabber;
 import com.subtitlerecorder.MainApp;
+import com.subtitlerecorder.shell.JavaPowershell;
+import com.subtitlerecorder.util.ConfigOffLine;
 
 import javafx.animation.FadeTransition;
 import javafx.application.Platform;
+import javafx.collections.ObservableList;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ContextMenu;
@@ -33,6 +35,7 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -56,7 +59,7 @@ public class SubtitleOverlay {
     private Stage stage;
     private Label subtitleLabel;
     private Label statusLabel;
-    private Label timeLabel;
+    private JavaPowershell powershell;
     private StackPane root;
     private FadeTransition fadeTransition;
     private ContextMenu contextMenu;
@@ -64,6 +67,7 @@ public class SubtitleOverlay {
     private HBox imgHBoxNode;
     private ImageView videoView;
     private InputStream inputStream = getClass().getResourceAsStream("/img/me-11.jpg");
+    private FlayTopCloud flayTopCloud;
 
     Thread captureThread;
     private FrameGrabber grabber;
@@ -94,18 +98,37 @@ public class SubtitleOverlay {
     private String latestFinalText = "";
     private String currentPartialText = "";
 
+    private static final String file_suffix = "record_finshed_";
     private static final String FONT_FAMILY = "Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif";
     private static final int DEFAULT_WIDTH = 1000;
     // &#^#& private static final int MIN_WIDTH = 400;
 
+    public SubtitleOverlay() {
+    }
+
     public SubtitleOverlay(Stage stage) {
+        ConfigOffLine.load();
+        powershell = new JavaPowershell();
         this.stage = stage;
+
+        // 显示流替运
+        showFlayCloud();
         // &#^#& 创建字幕
         createOverlay();
         // &#^#& 创建快捷菜单
         createContextMenu();
-        // &#^#& 创建摄像头预览
-        // &#^#& createCameraPreview();
+
+        // &#^#& 查询剩余电量百分比
+        String percent = powershell.powershellCommand("SelectBattery");
+        String status = powershell.powershellCommand("SelectBatteryStatus");
+        status = status.equals("1") ? "未在充电" : "正在充电";
+
+        System.out.println("当前电池电量：" + percent + "%");
+        System.out.println("当前电池状态：" + status);
+
+        showStatusMessage("⚠️ 检查电池、电源连接",
+                "当前电池电量：" + percent + "%； 当前电池：" + status, 6300);
+
     }
 
     private void createOverlay() {
@@ -136,10 +159,6 @@ public class SubtitleOverlay {
         statusLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 14));
         statusLabel.setTextFill(Color.LIGHTGREEN);
 
-        timeLabel = new Label("00:00");
-        timeLabel.setFont(Font.font(FONT_FAMILY, FontWeight.NORMAL, 14));
-        timeLabel.setTextFill(Color.LIGHTGRAY);
-
         HBox imageBox = new HBox();
         // &#^#& imageBox.setMaxSize(48, 48);
         imageBox.setMaxWidth(WIDTHHBOX);
@@ -153,41 +172,36 @@ public class SubtitleOverlay {
         videoView.setFitWidth(IMGWIDTH);
         imageBox.getChildren().add(videoView);
 
-        statusBar.getChildren().addAll(statusLabel, timeLabel);
+        statusBar.getChildren().addAll(statusLabel);
         this.statusBarNode = statusBar; // &#^#& 保存引用
         statusBar.setVisible(false); // &#^#& 默认隐藏，录制时显示
         this.imgHBoxNode = imageBox; // &#^#& 保存引用
-        // &#^#& imageBox.setVisible(false);
+
+        // 读取配置
+        // boolean openCam = offLine.isOpenCam();
+        // if (openCam) {
+        // 显示、隐藏摄像头
+        // cameraPreview();
         // &#^#& 默认加载摄像头
-        isCameraView = true;
+        // isCameraView = openCam;
+        // &#^#& 摄像头预览开启
+        // createCameraPreview();
+        // }
 
-        // &#^#& 申请弹出摄像头权限
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setHeaderText("本机摄像头");
-        alert.setContentText("是否开启 本机摄像头？");
-        ButtonType enableCamera = new ButtonType("开启", ButtonBar.ButtonData.OK_DONE);
-        ButtonType disableCamera = new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE);
-        // &#^#& 显示按钮：开启/关闭摄像头
-        alert.getButtonTypes().setAll(enableCamera, disableCamera);
-        Optional<ButtonType> result = alert.showAndWait();
-
-        if (result.get() == ButtonType.OK) {
-            isCameraView = true;
-            // &#^#& 摄像头预览开启
-            createCameraPreview();
-        }
         // &#^#& 布局：StackPane里放垂直布局（这里简化，把状态栏放顶部，字幕放中间）
         javafx.scene.layout.VBox container = new javafx.scene.layout.VBox(5);
-        container.setAlignment(Pos.CENTER);
+        container.setAlignment(Pos.BOTTOM_CENTER);
 
         container.getChildren().addAll(statusBar, subtitleLabel);
-        root.getChildren().addAll(container, imageBox);
 
-        StackPane.setAlignment(container, Pos.CENTER);
+        ObservableList<Node> children = root.getChildren();
+        children.add(container);
+        children.add(imageBox);
+
+        StackPane.setAlignment(container, Pos.BOTTOM_CENTER);
 
         Scene scene = new Scene(root);
         scene.setFill(Color.TRANSPARENT);
-
         stage.setTitle("RecOns屏幕录制 v0.3.1 by Srayons");
 
         stage.setScene(scene);
@@ -210,8 +224,8 @@ public class SubtitleOverlay {
                 contextMenu.show(stage.getOwner() == null ? stage : stage.getOwner(),
                         e.getScreenX(), e.getScreenY());
             } else if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) {
-                // &#^#& 双击快速开始/停止录制
-                toggleRecording();
+                // &#^#& 双击开始录制
+                // toggleRecording();
             }
         });
     }
@@ -219,17 +233,6 @@ public class SubtitleOverlay {
     private void createContextMenu() {
         contextMenu = new ContextMenu();
         contextMenu.setStyle("-fx-font-size: 14px; -fx-font-family: '" + FONT_FAMILY + "';");
-
-        // &#^#& 开始/停止录制
-        MenuItem startStopItem = new MenuItem("● 开始录制 (F9)");
-        startStopItem.setOnAction(e -> toggleRecording());
-
-        // &#^#& 暂停/恢复
-        MenuItem pauseResumeItem = new MenuItem("⏸ 暂停录制 (F10)");
-        pauseResumeItem.setOnAction(e -> togglePause());
-
-        // &#^#& 分隔符
-        contextMenu.getItems().addAll(startStopItem, pauseResumeItem, new SeparatorMenuItem());
 
         // &#^#& 全屏录制
         MenuItem fullScreenItem = new MenuItem("▢ 设置全屏录制");
@@ -276,21 +279,27 @@ public class SubtitleOverlay {
         // &#^#& historyItem.setSelected(showHistory);
         // &#^#& historyItem.setOnAction(e -> showHistory = historyItem.isSelected());
 
-        contextMenu.getItems().addAll(fontSizeMenu, opacityMenu);
+        // contextMenu.getItems().addAll(fontSizeMenu, opacityMenu);
 
         // &#^#& 打开输出目录
-        MenuItem openDirItem = new MenuItem("📂 打开录制文件目录");
-        openDirItem.setOnAction(e -> openOutputDirectory());
+        // MenuItem openDirItem = new MenuItem("📂 打开录制文件目录");
+        // openDirItem.setOnAction(e -> openOutputDirectory());
 
         // &#^#& 模型设置
         // &#^#& MenuItem modelItem = new MenuItem("⚙ 语音模型设置");
         // &#^#& modelItem.setOnAction(e -> showModelSettings());
 
-        MenuItem modelItem = new MenuItem("📷 显示/隐藏本机摄像头");
-        modelItem.setOnAction(e -> cameraPreview());
+        // MenuItem modelItem = new MenuItem("📷 显示/隐藏本机摄像头");
+        // modelItem.setOnAction(e -> cameraPreview());
+        // 设置🕸️⚙️
+        MenuItem setItem = new MenuItem("🔧 录屏设置");
+        setItem.setOnAction(e -> {
+            SettingsWindow start = new SettingsWindow();
+            start.settingsWindowStart();
+        });
 
         // &#^#& 关闭字幕窗口
-        MenuItem closeItem = new MenuItem("⚙ 关闭字幕窗口");
+        MenuItem closeItem = new MenuItem("🔐 关闭字幕窗口");
         closeItem.setOnAction(e -> hide());
 
         MenuItem websiteItem = new MenuItem("🌐 访问软件官网");
@@ -303,11 +312,11 @@ public class SubtitleOverlay {
         });
 
         // &#^#& 关于 RecOns屏幕录制
-        MenuItem aboutItem = new MenuItem("ℹ 关于 RecOns屏幕录制");
+        MenuItem aboutItem = new MenuItem("¡! 关于 RecOns录屏");
         aboutItem.setOnAction(e -> showAbout());
 
         // &#^#& 退出
-        MenuItem exitItem = new MenuItem("✕ 退出 RecOns屏幕录制");
+        MenuItem exitItem = new MenuItem("✕ 退出 RecOns录屏");
         exitItem.setOnAction(e -> {
             // &#^#& 静态调用
             if (MainApp.recordingManager.isRecording()) {
@@ -325,63 +334,22 @@ public class SubtitleOverlay {
             System.exit(0);
         });
 
-        contextMenu.getItems().addAll(openDirItem, modelItem, new SeparatorMenuItem(), closeItem, websiteItem,
-                aboutItem, exitItem);
-
-        // &#^#& 菜单显示时更新状态
-        contextMenu.setOnShowing(e -> {
-            if (isRecording) {
-                startStopItem.setText("■ 停止录制 (F9)");
-                pauseResumeItem.setDisable(false);
-                pauseResumeItem.setText(isPaused ? "▶ 恢复录制 (F10)" : "⏸ 暂停录制 (F10)");
-                fullScreenItem.setDisable(true);
-                selectAreaItem.setDisable(true);
-            } else {
-                startStopItem.setText("● 开始录制 (F9)");
-                pauseResumeItem.setDisable(true);
-                pauseResumeItem.setText("⏸ 暂停录制 (F10)");
-                fullScreenItem.setDisable(false);
-                selectAreaItem.setDisable(false);
-            }
-        });
-    }
-
-    private void toggleRecording() {
-        // &#^#& 静态调用
-        if (!MainApp.recordingManager.isModelExists()) {
-            showModelSettings();
-            return;
-        }
-
-        // &#^#& 静态调用
-        boolean isRecording = MainApp.recordingManager.isRecording();
-        if (isRecording) {
-            MainApp.recordingManager.stopRecording();
-        } else {
-            // &#^#& 使用默认全屏开始录制
-            RecordingSettings settings = RecordingSettings.getInstance();
-            if (settings.isFullScreen()) {
-                GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
-                GraphicsDevice gd = ge.getDefaultScreenDevice();
-                Rectangle bounds = gd.getDefaultConfiguration().getBounds();
-                // &#^#& 静态调用
-                MainApp.recordingManager.startRecording(bounds.x, bounds.y, bounds.width,
-                        bounds.height);
-            } else {
-                // &#^#& 静态调用
-                MainApp.recordingManager.startRecording(
-                        settings.getCaptureX(), settings.getCaptureY(),
-                        settings.getCaptureWidth(), settings.getCaptureHeight());
-            }
-        }
-        // &#^#& 显示消息
-        SystemTrayIcon systemTrayIcon = new SystemTrayIcon();
-        systemTrayIcon.showStatusMessage("开始录制（F9）");
+        ObservableList<MenuItem> items = contextMenu.getItems();
+        items.add(fullScreenItem);
+        items.add(selectAreaItem);
+        items.add(fontSizeMenu);
+        items.add(opacityMenu);
+        items.add(setItem);
+        items.add(closeItem);
+        items.add(websiteItem);
+        items.add(aboutItem);
+        items.add(exitItem);
     }
 
     private void togglePause() {
-        if (!isRecording)
+        if (!isRecording) {
             return;
+        }
         if (isPaused) {
             // &#^#& 静态调用
             MainApp.recordingManager.resumeRecording();
@@ -426,6 +394,7 @@ public class SubtitleOverlay {
     private void createCameraPreview() {
         captureThread = new Thread(() -> {
             try {
+                showStatusMessage("预览摄像头", "正在启动摄像头画面...", 80000);
                 // &#^#& 1. 初始化抓取器
                 grabber = new OpenCVFrameGrabber(CAMERA_INDEX);
                 grabber.setFormat("dshow");
@@ -433,6 +402,7 @@ public class SubtitleOverlay {
                 grabber.setImageHeight(HEIGHT);
                 grabber.setFrameRate(FRAME_RATE);
                 grabber.start();
+                showStatusMessage("预览摄像头", "摄像头加载成功", 4800);
 
                 Java2DFrameConverter converter = new Java2DFrameConverter();
                 WritableImage writableImage = new WritableImage(WIDTH, HEIGHT);
@@ -520,31 +490,55 @@ public class SubtitleOverlay {
         stage.setX((screenWidth - DEFAULT_WIDTH) / 2);
         stage.setY(screenHeight - 262);
         stage.setWidth(DEFAULT_WIDTH);
+        // stage.setHeight(screenHeight);
     }
 
-    public void setFontSize(int size) {
+    private void setFontSize(int size) {
         this.fontSize = size;
         subtitleLabel.setFont(Font.font(FONT_FAMILY, FontWeight.NORMAL, size));
-        updateSubtitleDisplay();
-        stage.sizeToScene();
+        // updateSubtitleDisplay();
+        // stage.sizeToScene();
     }
 
-    public void setOpacityLevel(double op) {
+    private void setOpacityLevel(double op) {
         this.opacity = op;
         root.setStyle("-fx-background-color: rgba(0, 0, 0, " + op + "); " +
                 "-fx-background-radius: 10; " +
                 "-fx-padding: 15 30 15 30;");
     }
 
+    private void statusBarVisible(boolean visible) {
+        if (statusBarNode != null) {
+            statusBarNode.setVisible(visible);
+        }
+        if (imgHBoxNode != null) {
+            imgHBoxNode.setVisible(visible);
+        }
+    }
+
+    /**
+     * 显示流体运
+     */
+    private void showFlayCloud() {
+        // 初始化 流体云面板及编辑字幕窗口
+        flayTopCloud = new FlayTopCloud();
+        flayTopCloud.createFlayTopCloud();
+        flayTopCloud.toggleSence();
+    }
+
+    /**
+     * 显示所有窗口
+     */
     public void show() {
         Platform.runLater(() -> {
+            flayTopCloud.show();
             stage.show();
             positionAtBottom();
             fadeTransition.playFromStart();
         });
     }
 
-    public void hide() {
+    private void hide() {
         Platform.runLater(() -> {
             stage.hide();
             // &#^#& clearSubtitle();
@@ -569,24 +563,6 @@ public class SubtitleOverlay {
                 statusLabel.setText("● 就绪");
                 statusLabel.setTextFill(Color.LIGHTGREEN);
             }
-        });
-    }
-
-    private void statusBarVisible(boolean visible) {
-        if (statusBarNode != null) {
-            statusBarNode.setVisible(visible);
-        }
-        if (imgHBoxNode != null) {
-            imgHBoxNode.setVisible(visible);
-        }
-    }
-
-    public void updateTime(long timeMs) {
-        Platform.runLater(() -> {
-            long totalSec = timeMs / 1000;
-            long min = totalSec / 60;
-            long sec = totalSec % 60;
-            timeLabel.setText(String.format("%02d:%02d", min, sec));
         });
     }
 
@@ -661,6 +637,30 @@ public class SubtitleOverlay {
     }
 
     /**
+     * 显示警告对话框
+     * 
+     * @param title   标题
+     * @param content 内容
+     * @return
+     */
+    public boolean showAlertMsg(String title, String content) {
+        // &#^#& 申请弹出权限
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setHeaderText(title);
+        alert.setContentText(content);
+        ButtonType enable = new ButtonType("开启", ButtonBar.ButtonData.OK_DONE);
+        ButtonType disable = new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE);
+        // &#^#& 显示按钮：开启/关闭
+        alert.getButtonTypes().setAll(enable, disable);
+        Optional<ButtonType> result = alert.showAndWait();
+        if (result.isPresent() && result.get().getButtonData() == ButtonBar.ButtonData.OK_DONE) {
+            // &#^#& 开启
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * 录制完成
      * 
      * @param videoPath 视频文件地址
@@ -688,6 +688,7 @@ public class SubtitleOverlay {
             long totalSec = currentTime / 1000;
             long min = totalSec / 60;
             long sec = totalSec % 60;
+            Label timeLabel = flayTopCloud.getTimeLabel();
             timeLabel.setText(String.format("%02d:%02d", min, sec));
         });
     }
@@ -708,4 +709,29 @@ public class SubtitleOverlay {
         });
     }
 
+    /**
+     * 获取流替云按钮
+     * 
+     * @return 开始/暂停/恢复按钮
+     */
+    public void geFlayTopCloudByBtnRecord() {
+        Platform.runLater(() -> {
+            Button btnRecord = flayTopCloud.getBtnRecord();
+            btnRecord.setText("▶ 恢复");
+        });
+    }
+
+    /**
+     * 获取字幕文件内容
+     * 
+     * @return 按钮
+     */
+    public void geFlayTopCloudByBtnSubTitle(StringBuilder srt) {
+        Platform.runLater(() -> {
+            if (srt != null) {
+                TextArea editDesc = flayTopCloud.getEditDesc();
+                editDesc.setText(srt.toString());
+            }
+        });
+    }
 }

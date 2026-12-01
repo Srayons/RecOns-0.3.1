@@ -1,8 +1,10 @@
 package com.subtitlerecorder.core;
 
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -22,24 +24,27 @@ public class SrtWriter {
      * 空行
      */
     public static void write(List<SubtitleItem> subtitles, String filePath) throws IOException {
-        try (PrintWriter writer = new PrintWriter(new FileWriter(filePath, false))) {
+        try (PrintWriter writer = new PrintWriter(
+                Files.newBufferedWriter(Paths.get(filePath), StandardCharsets.UTF_8))) {
             int index = 1;
-            
+
             for (SubtitleItem item : subtitles) {
-                if (item.getText().trim().isEmpty()) continue;
-                
+                if (item.getText().trim().isEmpty()) {
+                    continue;
+                }
+
                 // 写入序号
                 writer.println(index);
-                
+
                 // 写入时间轴
                 writer.println(formatTime(item.getStartTime()) + " --> " + formatTime(item.getEndTime()));
-                
+
                 // 写入字幕内容
                 writer.println(item.getText());
-                
+
                 // 空行分隔
                 writer.println();
-                
+
                 index++;
             }
         }
