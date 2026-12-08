@@ -15,6 +15,7 @@ ffmpeg/presets/*
 
 # 忽略文件格式
 *.zip
+常用状态.txt
 软件设计.md
 *.bak
 *.bat
