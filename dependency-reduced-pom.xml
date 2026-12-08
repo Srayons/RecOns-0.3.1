@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>com.subtitlerecorder</groupId>
-  <artifactId>SubtitleRecorder</artifactId>
-  <name>SubtitleRecorder - JavaFX离线语音字幕录屏软件</name>
+  <groupId>com.recons</groupId>
+  <artifactId>RecOns</artifactId>
+  <name>RecOns-屏幕录制</name>
   <version>0.3.1-SNAPSHOT</version>
-  <description>基于JavaFX和Vosk本地语音识别的免费离线实时字幕录屏软件</description>
+  <description>简单的实时字幕录屏软件</description>
   <build>
     <plugins>
       <plugin>
@@ -25,7 +25,7 @@
             <id>default-cli</id>
             <configuration>
               <jdkPath>C:/Program Files (x86)/Amazon Corretto/jdk11.0.30_7</jdkPath>
-              <mainClass>com.subtitlerecorder.MainApp</mainClass>
+              <mainClass>com.recons.MainApp</mainClass>
             </configuration>
           </execution>
         </executions>
@@ -54,7 +54,7 @@
               </filters>
               <transformers>
                 <transformer>
-                  <mainClass>com.subtitlerecorder.MainApp</mainClass>
+                  <mainClass>com.recons.MainApp</mainClass>
                 </transformer>
               </transformers>
             </configuration>

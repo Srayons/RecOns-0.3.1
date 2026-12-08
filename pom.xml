@@ -4,11 +4,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.subtitlerecorder</groupId>
-    <artifactId>SubtitleRecorder</artifactId>
+    <groupId>com.recons</groupId>
+    <artifactId>RecOns</artifactId>
     <version>0.3.1-SNAPSHOT</version>
-    <name>SubtitleRecorder - JavaFX离线语音字幕录屏软件</name>
-    <description>基于JavaFX和Vosk本地语音识别的免费离线实时字幕录屏软件</description>
+    <name>RecOns-屏幕录制</name>
+    <description>简单的实时字幕录屏软件</description>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
@@ -204,7 +204,7 @@
                         <configuration>
                             <!-- 显式指定用于 jlink 的 JDK 11 路径 -->
                             <jdkPath>C:/Program Files (x86)/Amazon Corretto/jdk11.0.30_7</jdkPath> 
-                            <mainClass>com.subtitlerecorder.MainApp</mainClass>
+                            <mainClass>com.recons.MainApp</mainClass>
                         </configuration>
                     </execution>
                 </executions>
@@ -243,7 +243,7 @@
 
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>com.subtitlerecorder.MainApp</mainClass>
+                                    <mainClass>com.recons.MainApp</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>
